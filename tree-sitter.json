@@ -3,18 +3,18 @@
   "grammars": [
     {
       "name": "tmux",
-      "camelcase": "tmux",
+      "camelcase": "Tmux",
       "title": "tmux",
       "scope": "source.tmux",
-      "file-types": [
-        "tmux"
-      ],
-      "injection-regex": "^tmux$",
-      "class-name": "TreeSitterTmux"
+      "path": ".",
+      "file-types": ["tmux", "tmux.conf"],
+      "highlights": "queries/highlights.scm",
+      "injections": "queries/injections.scm",
+      "injection-regex": "^tmux$"
     }
   ],
   "metadata": {
-    "version": "0.1.5",
+    "version": "0.2.0",
     "license": "MIT",
     "description": "tmux grammar for tree-sitter",
     "authors": [
@@ -24,17 +24,7 @@
       }
     ],
     "links": {
-      "repository": "https://github.com/Freed-Wu/tree-sitter-tmux"
+      "repository": "https://github.com/grammar-grove/tree-sitter-tmux"
     }
-  },
-  "bindings": {
-    "c": true,
-    "go": true,
-    "java": false,
-    "node": true,
-    "python": true,
-    "rust": true,
-    "swift": true,
-    "zig": false
   }
 }

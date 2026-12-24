@@ -12,20 +12,15 @@ comment: start of line
 
 ========================================
 comment: no argument
+:error
 ========================================
 
 bind # Foo
 
 ---
 
-(file
-  (ERROR
-    (command))
-  (comment
-    (body)))
-
 ========================================
-comment: missing argument
+comment: key without a command
 ========================================
 
 bind a # Foo
@@ -36,11 +31,9 @@ bind a # Foo
   (bind_key_directive
     (command)
     (key
-      (string))
-    (comment
-      (body))
-    (attach_session_directive
-      (MISSING command))))
+      (string)))
+  (comment
+    (body)))
 
 ========================================
 comment: end of line

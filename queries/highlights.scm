@@ -17,7 +17,7 @@
 (command_line_option) @variable.builtin
 
 ((option) @variable.builtin
-  (#not-lua-match? @variable.builtin "^@"))
+  (#not-match? @variable.builtin "^@"))
 
 [
   (if_keyword)

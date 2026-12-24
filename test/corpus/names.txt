@@ -1,0 +1,76 @@
+========================================
+names: command names as arguments
+========================================
+
+set -g status set
+bind x kill-window
+run attach
+
+---
+
+(file
+  (set_option_directive
+    (command)
+    (command_line_option)
+    (option)
+    (value
+      (string)))
+  (bind_key_directive
+    (command)
+    (key
+      (string))
+    (kill_window_directive
+      (command)))
+  (run_shell_directive
+    (command)
+    (shell)))
+
+========================================
+names: command name as the start of a variable name
+========================================
+
+newer=1
+lsk_2=2
+
+---
+
+(file
+  (environment_assignment
+    (variable_name)
+    (value
+      (string)))
+  (environment_assignment
+    (variable_name)
+    (value
+      (string))))
+
+========================================
+names: flag glued to a command name
+:error
+========================================
+
+attach-x
+
+---
+
+
+========================================
+names: user command names after bind
+========================================
+
+bind x my-alias
+bind y my_alias2
+
+---
+
+(file
+  (bind_key_directive
+    (command)
+    (key
+      (string))
+    (_statement))
+  (bind_key_directive
+    (command)
+    (key
+      (string))
+    (_statement)))
