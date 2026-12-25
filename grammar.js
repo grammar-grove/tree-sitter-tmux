@@ -116,9 +116,15 @@ export default grammar({
       seq(
         alias(/\%if/, $.if_keyword),
         alias($._condition, $.condition),
-        alias($._statements, $.body),
-        repeat(seq(alias(/\%elif/, $.elif_keyword), alias($._condition, $.condition), alias($._statements, $.body))),
-        optional(seq(alias(/\%else/, $.else_keyword), alias($._statements, $.body))),
+        optional(alias($._statements, $.body)),
+        repeat(
+          seq(
+            alias(/\%elif/, $.elif_keyword),
+            alias($._condition, $.condition),
+            optional(alias($._statements, $.body)),
+          ),
+        ),
+        optional(seq(alias(/\%else/, $.else_keyword), optional(alias($._statements, $.body)))),
         alias(/%endif/, $.endif_keyword),
       ),
 
@@ -651,7 +657,7 @@ export default grammar({
     // Only a binding takes `\;` as a key: elsewhere it separates commands. ~keep
     _bound_key: ($) => choice($.key, alias($._semicolon_key, $.key)),
     _semicolon_key: ($) => alias(token(prec(1, "\\;")), $.string),
-    block: ($) => seq("{", $._statements, "}"),
+    block: ($) => seq("{", optional($._statements), "}"),
     _shell: ($) => choice(quoted_string("'", $.shell), quoted_string('"', $.shell), alias($._word, $.shell)),
     _shell_rest: ($) => repeat1($._string),
     _tmux: ($) => choice($._statement, $._command_string),

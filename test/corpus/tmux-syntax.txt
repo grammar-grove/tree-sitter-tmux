@@ -448,3 +448,43 @@ set -g a b
         (value
           (string))))
     (endif_keyword)))
+
+========================================
+blocks and branches may be empty
+========================================
+
+bind x {}
+if-shell true {
+  # nothing
+}
+%if 1
+# nothing
+%elif 0
+%else
+%endif
+
+---
+
+(file
+  (bind_key_directive
+    (command)
+    (key
+      (string))
+    (block))
+  (if_shell_directive
+    (command)
+    (shell)
+    (block
+      (comment
+        (body))))
+  (if_statement
+    (if_keyword)
+    (condition
+      (string))
+    (comment
+      (body))
+    (elif_keyword)
+    (condition
+      (string))
+    (else_keyword)
+    (endif_keyword)))
