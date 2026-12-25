@@ -16,6 +16,15 @@ This grammar is consumed by [tree-sitter-language-pack](https://github.com/xberg
 pins it by commit. Versions are GitHub tags and releases; it is not published to any package registry. To release, raise
 `metadata.version` in `tree-sitter.json`: CI tags it once the checks pass on `main`.
 
+## Limitations
+
+- Commands, and the arguments of `if-shell`, menus and popups, are not parsed inside quoted strings: a quoted command is one
+  string, so that it can hold any quoting. Query injections can parse `shell` contents.
+- A quoted command that is itself split into several quoted parts (`'bind -T copy-mode-vi 'y' send'`) is an error: joining
+  parts is supported in arguments, not where a command is expected.
+- Only the commands and aliases listed in `grammar.js` are known. tmux also accepts any unambiguous prefix of a command
+  name; other prefixes are errors.
+
 ## Develop
 
 Install [mise](https://mise.jdx.dev) and a C compiler, then:

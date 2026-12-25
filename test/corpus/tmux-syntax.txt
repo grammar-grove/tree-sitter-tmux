@@ -1,0 +1,450 @@
+========================================
+quoting: single quotes take no escapes
+========================================
+
+set -g prefix 'C-\'
+bind 'C-\' send-prefix
+bind '"' choose-window
+
+---
+
+(file
+  (set_option_directive
+    (command)
+    (command_line_option)
+    (option)
+    (value
+      (string)))
+  (bind_key_directive
+    (command)
+    (key
+      (string))
+    (send_prefix_directive
+      (command)))
+  (bind_key_directive
+    (command)
+    (key
+      (string))
+    (choose_tree_directive
+      (command))))
+
+========================================
+quoting: escaped quotes in double quotes
+========================================
+
+run-shell "echo \"a\\"
+set -g a "#"  # c
+unbind "#"  # list
+
+---
+
+(file
+  (run_shell_directive
+    (command)
+    (shell))
+  (set_option_directive
+    (command)
+    (command_line_option)
+    (option)
+    (value
+      (string)))
+  (comment
+    (body))
+  (unbind_key_directive
+    (command)
+    (key
+      (string)))
+  (comment
+    (body)))
+
+========================================
+quoting: quoted parts join a word
+========================================
+
+set -g status-right $tm_date' '$tm_host
+set -g status-style fg="white",bold
+bind -r ^"[" copy-mode
+
+---
+
+(file
+  (set_option_directive
+    (command)
+    (command_line_option)
+    (option)
+    (value
+      (string)))
+  (set_option_directive
+    (command)
+    (command_line_option)
+    (option)
+    (value
+      (string)))
+  (bind_key_directive
+    (command)
+    (command_line_option)
+    (key
+      (string))
+    (copy_mode_directive
+      (command))))
+
+========================================
+words: hash and backtick are literal
+========================================
+
+set -g prefix `
+bind ` select-window -t 0
+set -g status-style bg=#000000
+
+---
+
+(file
+  (set_option_directive
+    (command)
+    (command_line_option)
+    (option)
+    (value
+      (string)))
+  (bind_key_directive
+    (command)
+    (key
+      (string))
+    (select_window_directive
+      (command)
+      (command_line_option)
+      (window
+        (string))))
+  (set_option_directive
+    (command)
+    (command_line_option)
+    (option)
+    (value
+      (string))))
+
+========================================
+words: trailing escaped semicolon separates commands
+========================================
+
+bind r source-file ~/.tmux.conf\; display "ok"
+set -u key-table \;\
+  refresh-client -S
+bind \; last-pane
+bind x copy-mode\; display x
+
+---
+
+(file
+  (bind_key_directive
+    (command)
+    (key
+      (string))
+    (source_file_directive
+      (command)
+      (path
+        (string))))
+  (display_message_directive
+    (command)
+    (message
+      (string)))
+  (set_option_directive
+    (command)
+    (command_line_option)
+    (option))
+  (refresh_client_directive
+    (command)
+    (command_line_option))
+  (bind_key_directive
+    (command)
+    (key
+      (string))
+    (last_pane_directive
+      (command)))
+  (bind_key_directive
+    (command)
+    (key
+      (string))
+    (copy_mode_directive
+      (command)))
+  (display_message_directive
+    (command)
+    (message
+      (string))))
+
+========================================
+words: backslash and space keys
+========================================
+
+bind -n C-\ select-pane -l
+bind -n C-\\ select-pane -l
+bind \ split-window -h
+
+---
+
+(file
+  (bind_key_directive
+    (command)
+    (command_line_option)
+    (key
+      (string))
+    (select_pane_directive
+      (command)
+      (command_line_option)))
+  (bind_key_directive
+    (command)
+    (command_line_option)
+    (key
+      (string))
+    (select_pane_directive
+      (command)
+      (command_line_option)))
+  (bind_key_directive
+    (command)
+    (key
+      (string))
+    (split_window_directive
+      (command)
+      (command_line_option))))
+
+========================================
+flags: option glued to its argument
+========================================
+
+bind-key -Tcopy-mode-vi v send -X begin-selection
+set -t0:0 monitor-activity on
+bind -n WheelUpPane if-shell -Ft= "#{alternate_on}" "send-keys -M"
+setw -q -g utf8 on
+refresh-client -C 80x24
+
+---
+
+(file
+  (bind_key_directive
+    (command)
+    (command_line_option)
+    (key_table
+      (string))
+    (key
+      (string))
+    (send_keys_directive
+      (command)
+      (command_line_option)
+      (key
+        (string))))
+  (set_option_directive
+    (command)
+    (command_line_option)
+    (pane
+      (string))
+    (option)
+    (value
+      (string)))
+  (bind_key_directive
+    (command)
+    (command_line_option)
+    (key
+      (string))
+    (if_shell_directive
+      (command)
+      (command_line_option)
+      (pane
+        (string))
+      (shell)
+      (_statement)))
+  (set_window_option_directive
+    (command)
+    (command_line_option)
+    (command_line_option)
+    (option)
+    (value
+      (string)))
+  (refresh_client_directive
+    (command)
+    (command_line_option)
+    (size
+      (string))))
+
+========================================
+keys: mode tables of tmux before 2.4
+========================================
+
+bind-key -t vi-copy v begin-selection
+bind -t vi-copy y copy-pipe "xclip"
+bind -ct vi-edit Up history-up
+unbind -t vi-copy Enter
+
+---
+
+(file
+  (bind_key_directive
+    (command)
+    (command_line_option)
+    (key_table
+      (string))
+    (key
+      (string))
+    (command))
+  (bind_key_directive
+    (command)
+    (command_line_option)
+    (key_table
+      (string))
+    (key
+      (string))
+    (command)
+    (string))
+  (bind_key_directive
+    (command)
+    (command_line_option)
+    (key_table
+      (string))
+    (key
+      (string))
+    (command))
+  (unbind_key_directive
+    (command)
+    (command_line_option)
+    (key_table
+      (string))
+    (key
+      (string))))
+
+========================================
+commands: optional arguments
+========================================
+
+unbind -a -T prefix
+bind '"' choose-window
+display-panes
+select-layout -n
+set-hook -gu client-attached
+bind-key x send-key C-g
+set-window -g mode-keys vi
+
+---
+
+(file
+  (unbind_key_directive
+    (command)
+    (command_line_option)
+    (command_line_option)
+    (key_table
+      (string)))
+  (bind_key_directive
+    (command)
+    (key
+      (string))
+    (choose_tree_directive
+      (command)))
+  (display_panes_directive
+    (command))
+  (select_layout_directive
+    (command)
+    (command_line_option))
+  (set_hook_directive
+    (command)
+    (command_line_option)
+    (hook_name))
+  (bind_key_directive
+    (command)
+    (key
+      (string))
+    (send_keys_directive
+      (command)
+      (key
+        (string))))
+  (set_window_option_directive
+    (command)
+    (command_line_option)
+    (option)
+    (value
+      (string))))
+
+========================================
+commands: menus and popups take lists
+========================================
+
+display-menu -T t "Swap Left" l "swap-window -t -1" "Kill" k { kill-pane }
+bind C-c display-popup -E bash -c 'echo'
+
+---
+
+(file
+  (display_menu_directive
+    (command)
+    (command_line_option)
+    (title
+      (string))
+    (name
+      (string))
+    (key
+      (string))
+    (string)
+    (string)
+    (string)
+    (block
+      (kill_pane_directive
+        (command))))
+  (bind_key_directive
+    (command)
+    (key
+      (string))
+    (display_popup_directive
+      (command)
+      (command_line_option)
+      (shell)
+      (string)
+      (string))))
+
+========================================
+options: index and quoted name
+========================================
+
+set -s user-keys[0] "\e[112;6u"
+set -g "status-format[0]" x
+set -ogq "@theme_${MODULE}_icon" x
+
+---
+
+(file
+  (set_option_directive
+    (command)
+    (command_line_option)
+    (option)
+    (value
+      (string)))
+  (set_option_directive
+    (command)
+    (command_line_option)
+    (option)
+    (value
+      (string)))
+  (set_option_directive
+    (command)
+    (command_line_option)
+    (option)
+    (value
+      (string))))
+
+========================================
+if statement: bare format condition
+========================================
+
+%if #{>=:#{version},3.2}
+set -g a b
+%endif
+
+---
+
+(file
+  (if_statement
+    (if_keyword)
+    (condition
+      (string))
+    (body
+      (set_option_directive
+        (command)
+        (command_line_option)
+        (option)
+        (value
+          (string))))
+    (endif_keyword)))

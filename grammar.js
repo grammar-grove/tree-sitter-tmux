@@ -115,12 +115,20 @@ export default grammar({
     if_statement: ($) =>
       seq(
         alias(/\%if/, $.if_keyword),
-        alias($._string, $.condition),
+        alias($._condition, $.condition),
         alias($._statements, $.body),
-        repeat(seq(alias(/\%elif/, $.elif_keyword), alias($._string, $.condition), alias($._statements, $.body))),
+        repeat(seq(alias(/\%elif/, $.elif_keyword), alias($._condition, $.condition), alias($._statements, $.body))),
         optional(seq(alias(/\%else/, $.else_keyword), alias($._statements, $.body))),
         alias(/%endif/, $.endif_keyword),
       ),
+
+    // `%if` also takes a bare format, one level of nesting per brace pair.
+    _condition: ($) => choice($._string, alias($._format_condition, $.string)),
+    _format_condition: (_) => {
+      let body = /[^{}\n]/;
+      for (let depth = 0; depth < 4; depth++) body = choice(/[^{}\n]/, seq(/#?\{/, repeat(body), "}"));
+      return token(seq("#{", repeat(body), "}"));
+    },
 
     _working_directory: ($) => option($, "c", alias($._string, $.working_directory)),
     attach_session_directive: ($) =>
@@ -130,14 +138,19 @@ export default grammar({
         cmdOpts(options($, "dErx"), $._working_directory, $._flags, $._target_session),
       ),
     _note: ($) => option($, "N", alias($._string, $.note)),
-    _key_table: ($) => option($, "T", alias($._string, $.key_table)),
+    // Wins over a word, so that `-Tcopy-mode-vi` splits into the option and its table. ~keep
+    _key_table: ($) => seq(alias(token(prec(1, /-[nr]*T/)), $.command_line_option), alias($._string, $.key_table)),
+    // The `-t mode-table` of tmux before 2.4.
+    _mode_table: ($) => seq(alias(token(prec(1, /-[cnr]*t/)), $.command_line_option), alias($._string, $.key_table)),
     bind_key_directive: ($) =>
       command(
         $,
         choice("bind-key", "bind"),
         cmdOpts(options($, "nr"), $._note, $._key_table),
-        $.key,
-        optional($._tmux),
+        choice(
+          seq($._bound_key, optional($._tmux)),
+          seq($._mode_table, $._bound_key, alias($._name, $.command), repeat($._string)),
+        ),
       ),
     break_pane_directive: ($) =>
       command(
@@ -160,7 +173,7 @@ export default grammar({
         $,
         "choose-buffer",
         cmdOpts(options($, "NrZ"), $._format, $._filter, $._sort_order, $._target_pane),
-        $.template,
+        optional($.template),
       ),
     _filter: ($) => option($, "f", alias($._string, $.filter)),
     _key_format: ($) => option($, "K", alias($._string, $.key_format)),
@@ -171,7 +184,7 @@ export default grammar({
         $,
         "choose-client",
         cmdOpts(options($, "NrZ"), $._format, $._filter, $._sort_order, $._target_pane),
-        $.template,
+        optional($.template),
       ),
     choose_tree_directive: ($) =>
       command(
@@ -182,7 +195,7 @@ export default grammar({
           "choose-session", // Alias to `choose-tree -s`
         ),
         cmdOpts(options($, "GNrswZ"), $._format, $._filter, $._key_format, $._sort_order, $._target_pane),
-        $.template,
+        optional($.template),
       ),
     clear_history_directive: ($) => command($, choice("clear-history", "clearhist"), cmdOpts($._target_pane)),
     clear_prompt_history_directive: ($) =>
@@ -227,6 +240,8 @@ export default grammar({
         cmdOpts(options($, "O"), $._target_client_c, $._target_pane, $._title, $._x, $._y),
         $.name,
         $.key,
+        // The command of the first item, then further name, key and command triples.
+        repeat(choice($._string, $.block)),
       ),
     message: ($) => $._string,
     display_message_directive: ($) =>
@@ -234,7 +249,7 @@ export default grammar({
         $,
         choice("display-message", "display"),
         cmdOpts(options($, "aINpv"), $._target_client_c, $._delay, $._target_pane),
-        $.message,
+        optional($.message),
       ),
     display_panes_directive: ($) =>
       command(
@@ -242,7 +257,7 @@ export default grammar({
         choice("display-panes", "displayp"),
         // -d duration
         cmdOpts(options($, "bN"), $._delay, $._target_client),
-        $.template,
+        optional($.template),
       ),
     _border_lines: ($) => option($, "b", alias($._string, $.border_lines)),
     _style: ($) => option($, "s", alias($._string, $.style)),
@@ -267,6 +282,7 @@ export default grammar({
           $._y,
         ),
         $._shell,
+        repeat($._string),
       ),
     // One token for command, variable and hook names, so it can be the `word`.
     _name: (_) => /[A-Za-z_][A-Za-z0-9_-]*/,
@@ -297,7 +313,8 @@ export default grammar({
         command(
           $,
           choice("if-shell", "if"),
-          cmdOpts(options($, "bF"), $._target_pane),
+          // `-Ft=` is a flag and the target option in one. ~keep
+          cmdOpts(options($, "bF"), seq(alias(token(prec(1, /-[bF]*t/)), $.command_line_option), $.pane)),
           $._shell,
           optional($._command_string),
           optional($._command_string),
@@ -305,7 +322,6 @@ export default grammar({
       ),
     size: ($) => $._string,
     _size: ($) => option($, "l", $.size),
-    _size_s: ($) => option($, "S", $.size),
     join_pane_directive: ($) =>
       command($, choice("join-pane", "joinp"), cmdOpts(options($, "bdfhv"), $._size, $._src_pane, $._target_pane)),
     kill_pane_directive: ($) => command($, choice("kill-pane", "killp"), cmdOpts(options($, "a"), $._target_pane)),
@@ -405,7 +421,7 @@ export default grammar({
           options($, "cDLRSU"),
           $._pane_state,
           $._name_what_format,
-          $._size_s,
+          option($, "C", $.size),
           $._flags,
           $._target_pane_l,
           $._target_client,
@@ -470,7 +486,12 @@ export default grammar({
       command($, choice("save-buffer", "saveb"), cmdOpts(options($, "a"), $._buffer_name), $.path),
     layout_name: ($) => $._string,
     select_layout_directive: ($) =>
-      command($, choice("select-layout", "selectl"), cmdOpts(options($, "Enop"), $._target_pane), $.layout_name),
+      command(
+        $,
+        choice("select-layout", "selectl"),
+        cmdOpts(options($, "Enop"), $._target_pane),
+        optional($.layout_name),
+      ),
     _title: ($) => option($, "T", alias($._string, $.title)),
     select_pane_directive: ($) =>
       command($, choice("select-pane", "selectp"), cmdOpts(options($, "DdeLlMmRUZ"), $._target_pane, $._title)),
@@ -480,9 +501,9 @@ export default grammar({
     send_keys_directive: ($) =>
       command(
         $,
-        choice("send-keys", "send"),
+        choice("send-keys", "send-key", "send"),
         cmdOpts(options($, "FHlMRX"), option($, "N", $.int), $._target_pane),
-        $._keys,
+        optional($._keys),
       ),
     send_prefix_directive: ($) => command($, "send-prefix", cmdOpts(options($, "2"), $._target_pane)),
     user: ($) => $._string,
@@ -510,7 +531,7 @@ export default grammar({
         cmdOpts(options($, "agpRuw"), $._target_pane),
         alias($._name, $.hook_name),
         optional(seq(token.immediate("["), $.int, "]")),
-        $._command_string,
+        optional($._command_string),
       ),
 
     value: ($) => $._string,
@@ -523,7 +544,13 @@ export default grammar({
         optional($.value),
       ),
     set_window_option_directive: ($) =>
-      command($, choice("set-window-option", "setw"), optional(options($, "aFgoqu")), $.option, optional($.value)),
+      command(
+        $,
+        choice("set-window-option", "set-window", "setw"),
+        cmdOpts(options($, "aFgoqu"), $._target_window),
+        $.option,
+        optional($.value),
+      ),
 
     show_buffer_directive: ($) => command($, choice("show-buffer", "showb"), cmdOpts($._buffer_name)),
     show_environment_directive: ($) =>
@@ -578,17 +605,38 @@ export default grammar({
         cmdOpts(options($, "ElnprZ"), $._target_client_c, $._target_session, $._key_table),
       ),
     unbind_key_directive: ($) =>
-      command($, choice("unbind-key", "unbind"), cmdOpts(options($, "anq"), $._key_table), $.key),
+      command(
+        $,
+        choice("unbind-key", "unbind"),
+        cmdOpts(options($, "anq"), $._key_table, $._mode_table),
+        optional($._bound_key),
+      ),
     unlink_window_directive: ($) =>
       command($, choice("unlink-window", "unlinkw"), cmdOpts(options($, "k"), $._target_window)),
     channel: ($) => $._string,
     wait_for_directive: ($) => command($, choice("wait-for", "wait"), optional(choice("-L", "-S", "-U")), $.channel),
 
-    option: (_) => /@?[A-Za-z-_\d]+/,
+    // A user option may be quoted to hold a `${...}` expansion.
+    option: (_) => token(choice(/@?[A-Za-z-_\d]+(\[[^\]\s]*\])?/, /"@?[A-Za-z][^"\n]*"/)),
 
-    _word: (_) => /([^"'`#;\s\\]|\\.)+/,
+    // As tmux reads it: `#` and backticks are literal inside a word, quoted parts join it, and an
+    // unquoted trailing `\;` separates commands instead of ending the word.
+    _word: (_) => {
+      const plain = /[^"'#;\s\\]|\\[^;\s]/;
+      const escaped = choice(seq(/\\[; \t]/, plain), plain);
+      const quoted = choice(/'[^'\n]*'/, /"([^"\\\n]|\\.)*"/);
+      return token(
+        choice(
+          // An option never joins a quoted argument: `-F'#{pane_id}'` is two tokens. ~keep
+          seq("-", repeat(choice(escaped, "#"))),
+          seq(choice(/[^"'#;\s\\-]|\\[^;\s]/, seq(/\\[; \t]/, plain)), repeat(choice(escaped, "#", quoted))),
+          // Quoted parts may also start a word, as long as something follows them. `}` closes a block. ~keep
+          seq(quoted, choice(/[^"'#;\s\\{}]/, quoted), repeat(choice(escaped, "#", quoted))),
+        ),
+      );
+    },
     _string: ($) => choice(quoted_string("'", $.string), quoted_string('"', $.string), alias($._word, $.string)),
-    _command_word: (_) => /[a-zA-Z]([^"'`#;\s]|\\.)*/,
+    _command_word: (_) => /[a-zA-Z]([^"'`#;\s\\]|\\[^;\s]|\\[ \t]|\\;[^\s;\\])*/,
     _command_template: ($) =>
       choice(
         quoted_string("'", $._statement),
@@ -598,7 +646,11 @@ export default grammar({
         alias($._name, $._statement),
       ),
     _command_string: ($) => choice($._command_template, $.block),
-    key: ($) => $._string,
+    // `\ ` is the space key, and in `C-\ ` the backslash is the key rather than an escaped space. ~keep
+    key: ($) => choice($._string, alias(token(prec(1, choice("\\ ", /([CMS]-)+\\\\?/))), $.string)),
+    // Only a binding takes `\;` as a key: elsewhere it separates commands. ~keep
+    _bound_key: ($) => choice($.key, alias($._semicolon_key, $.key)),
+    _semicolon_key: ($) => alias(token(prec(1, "\\;")), $.string),
     block: ($) => seq("{", $._statements, "}"),
     _shell: ($) => choice(quoted_string("'", $.shell), quoted_string('"', $.shell), alias($._word, $.shell)),
     _shell_rest: ($) => repeat1($._string),
@@ -618,13 +670,17 @@ function options($, chars) {
 }
 
 function option($, char, ...args) {
-  return seq(alias("-" + char, $.command_line_option), ...args);
+  // `-t` wins over a longer word, so that `-t0:0` splits into the option and its target. ~keep
+  const flag = char === "t" ? token(prec(1, "-t")) : "-" + char;
+  return seq(alias(flag, $.command_line_option), ...args);
 }
 
 function cmdOpts(...args) {
   return repeat(choice(...args));
 }
 
+// Single quotes take no escapes, so `'C-\'` is complete; `\'` stays content only before a letter or digit. ~keep
 function quoted_string(char, name) {
-  return seq(char, alias(field("content", new RegExp("([^" + char + "]|\\\\" + char + ")*")), name), char);
+  const content = char === '"' ? /([^"\\]|\\[\s\S])*/ : /([^'\\]|\\+[^'\\]|\\+'[A-Za-z0-9])*\\*/;
+  return seq(char, alias(field("content", token.immediate(prec(1, content))), name), token.immediate(char));
 }
